@@ -10,13 +10,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Check-in">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#4B3F9E">
+<meta name="theme-color" content="#D79A0F">
 <title>Daily Check-In</title>
 <style>
-:root{--bg:#faf8f5;--card:#fff;--ink:#2a2740;--mute:#6d6a85;--line:#e4e0ee;--accent:#4b3f9e;
+:root{--bg:#FFFBEA;--card:#fff;--ink:#2f2a14;--mute:#7a6c3a;--line:#ecdfae;--accent:#C8940A;--on:#2a1a00;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#181628;--card:#241f3a;--ink:#f0eefa;--mute:#a9a5c7;--line:#383353;--accent:#a99cf5}}
-:root[data-theme="dark"]{--bg:#181628;--card:#241f3a;--ink:#f0eefa;--mute:#a9a5c7;--line:#383353;--accent:#a99cf5}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1a0e;--card:#2a2615;--ink:#fbf4d9;--mute:#c2b57e;--line:#463f20;--accent:#FFC233;--on:#2a1a00}}
+:root[data-theme="dark"]{--bg:#1d1a0e;--card:#2a2615;--ink:#fbf4d9;--mute:#c2b57e;--line:#463f20;--accent:#FFC233;--on:#2a1a00}
 *{box-sizing:border-box}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -25,7 +25,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:8px}
 h1{font-size:20px;margin:0}
 .nav button{font-size:22px;background:none;border:0;color:var(--ink);padding:6px 12px}
 .bar{height:10px;border-radius:6px;background:var(--line);margin:10px 0 4px;overflow:hidden}
-.bar i{display:block;height:100%;background:linear-gradient(90deg,#A9CCE8,#7BA3D9,#6B74C4,#4B3F9E);transition:width .3s}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#FFE680,#FFD34D,#F2B824,#D79A0F);transition:width .3s}
 .cnt{font-size:13px;color:var(--mute)}
 h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:22px 0 8px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
@@ -38,8 +38,8 @@ h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
 .opt.on{border-color:var(--accent)}.opt.on .lb{color:var(--ink);font-weight:700}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{border:2px solid var(--line);background:none;color:var(--ink);border-radius:999px;padding:10px 16px;font:inherit;cursor:pointer}
-.chip.on{border-color:var(--accent);background:var(--accent);color:#fff}
-.btn{border:0;background:var(--accent);color:#fff;border-radius:12px;padding:12px 16px;font:inherit;font-weight:650;margin-top:8px}
+.chip.on{border-color:var(--accent);background:var(--accent);color:var(--on)}
+.btn{border:0;background:var(--accent);color:var(--on);border-radius:12px;padding:12px 16px;font:inherit;font-weight:650;margin-top:8px}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;font-size:11px}
 td,th{padding:0;text-align:center}
@@ -70,7 +70,7 @@ textarea{width:100%;height:110px;margin-top:8px;border-radius:10px;border:1px so
 </div></details>
 </main>
 <script>
-var COLORS=["#DDEBF7","#A9CCE8","#7BA3D9","#6B74C4","#4B3F9E"];
+var COLORS=["#FFF3B8","#FFE680","#FFD34D","#F2B824","#D79A0F"];
 var SECS=[
 {name:"Last night",items:[
 {id:"meds",t:"Sleep helpers",h:"Tap everything you took.",multi:["None","Gummy","Melatonin","Sleep pill"]},
@@ -78,6 +78,7 @@ var SECS=[
 {id:"stay",t:"Staying asleep",h:"Barely slept = up for long stretches.",l:["Through","Woke once","2–3 times","Lots","Barely slept"],ic:"spikes"},
 {id:"hrs",t:"Hours of sleep",h:"Your best guess.",l:["Under 5","5–6","7","8","9+"],ic:"moon"}]},
 {name:"Today",items:[
+{id:"adhd",t:"ADHD meds",h:"Tap what you took today.",multi:["None","AM","PM"]},
 {id:"tired",t:"Tiredness",h:"Flattened = hard to do anything.",l:["Fresh","OK","Droopy","Dragging","Flattened"],ic:"battery"},
 {id:"hungry",t:"How hungry I felt",h:"Starving = couldn’t think about much else.",l:["Not at all","A bit","Normal","Very","Starving"],ic:"dial"},
 {id:"ate2",t:"How much I ate",h:"Meals and snacks together. Normal = a usual amount for me.",l:["Almost nothing","Less","Normal","More","Way more"],ic:"pie"},
@@ -109,8 +110,8 @@ weather:function(k){var c='<path d="M7 17H17A3.5 3.5 0 0 0 17 10A5 5 0 0 0 7.5 1
 '<circle cx="9" cy="8" r="3"/><path d="M9 2v1M3 8h1M4.8 3.8l.7.7M13.2 3.8l-.7.7M8 19H17A3 3 0 0 0 17 13A4.5 4.5 0 0 0 9 14A2.5 2.5 0 0 0 8 19Z"/>',
 c,c+'<path d="M9 20l-1 2M13 20l-1 2M17 20l-1 2"/>',c+'<path d="M12 18l-2 3h3l-2 3"/>'][k]}
 };
-function icon(i,k){var light=!i.two&&k<2||i.two&&k===0;
- return '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" style="color:'+(light?"#7c869a":"#E6E8F0")+'" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">'+IC[i.ic](k)+'</svg>'}
+function icon(i,k){var light=true;
+ return '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" style="color:'+(light?"#5a4510":"#FFFFFF")+'" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">'+IC[i.ic](k)+'</svg>'}
 var ALL=[];SECS.forEach(function(s){s.items.forEach(function(i){ALL.push(i)})});
 var KEY="daily_checkin_v1",data={},cur=new Date();
 try{data=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){data={}}
@@ -121,10 +122,10 @@ function today(){return ds(new Date())}
 function entry(){return data[ds(cur)]||(data[ds(cur)]={})}
 function answered(e,i){var v=e[i.id];return i.multi?(v&&v.length>0):v!==undefined}
 function set(id,v){var e=entry();if(e[id]===v)delete e[id];else e[id]=v;save();render()}
-function medTap(n){var e=entry(),a=e.meds||[];
+function medTap(id,n){var e=entry(),a=e[id]||[];
  if(n==="None")a=a.indexOf("None")>-1?[]:["None"];
  else{a=a.filter(function(x){return x!=="None"});var k=a.indexOf(n);if(k>-1)a.splice(k,1);else a.push(n)}
- e.meds=a;save();render()}
+ e[id]=a;save();render()}
 function render(){
  var e=entry(),f=document.getElementById("form"),h="",n=0;
  var isT=ds(cur)===today();
@@ -136,7 +137,7 @@ function render(){
    var ok=answered(e,i);if(ok)n++;
    h+='<div class="card'+(ok?" done":"")+'"><div class="t">'+i.t+'</div><div class="h">'+i.h+'</div>';
    if(i.multi){h+='<div class="chips">';i.multi.forEach(function(m){
-    h+='<button class="chip'+((e.meds||[]).indexOf(m)>-1?" on":"")+'" data-med="'+m+'">'+m+'</button>'});h+='</div>'}
+    h+='<button class="chip'+((e[i.id]||[]).indexOf(m)>-1?" on":"")+'" data-id="'+i.id+'" data-med="'+m+'">'+m+'</button>'});h+='</div>'}
    else{h+='<div class="row">';i.l.forEach(function(lb,k){
     var c=i.two?(k?COLORS[4]:COLORS[0]):COLORS[k];
     h+='<button class="opt'+(e[i.id]===k?" on":"")+'" data-id="'+i.id+'" data-v="'+k+'"><span class="dot" style="background:'+c+'">'+icon(i,k)+'</span><span class="lb">'+lb+'</span></button>'});
@@ -146,7 +147,7 @@ function render(){
  document.getElementById("fill").style.width=(n/ALL.length*100)+"%";
  document.getElementById("cnt").textContent=n+" of "+ALL.length+(n===ALL.length?" – all done":" · partial is fine, skip anything");
  f.querySelectorAll(".opt").forEach(function(b){b.onclick=function(){set(b.dataset.id,+b.dataset.v)}});
- f.querySelectorAll(".chip").forEach(function(b){b.onclick=function(){medTap(b.dataset.med)}});}
+ f.querySelectorAll(".chip").forEach(function(b){b.onclick=function(){medTap(b.dataset.id,b.dataset.med)}});}
 document.getElementById("prev").onclick=function(){cur.setDate(cur.getDate()-1);show()};
 document.getElementById("next").onclick=function(){cur.setDate(cur.getDate()+1);show()};
 
@@ -161,7 +162,7 @@ function b64(t){return btoa(unescape(encodeURIComponent(t)))}
 function unb64(t){return decodeURIComponent(escape(atob(t.replace(/\s/g,""))))}
 function toFile(d){var e=data[d]||{},o={date:d,updated:new Date().toISOString(),entries:{},scales:{}};
  ALL.forEach(function(i){var k=slug(i.t);if(!i.multi)o.scales[k]=i.l;if(!answered(e,i))return;
-  o.entries[k]=i.multi?e.meds:{value:e[i.id],label:i.l[e[i.id]]}});
+  o.entries[k]=i.multi?e[i.id]:{value:e[i.id],label:i.l[e[i.id]]}});
  return JSON.stringify(o,null,2)}
 function gh(path,opt){opt=opt||{};opt.cache="no-store";
  opt.headers={Authorization:"Bearer "+CFG.token,Accept:"application/vnd.github+json","Content-Type":"application/json"};
