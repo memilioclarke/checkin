@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Check-In</title>
+<style>
+:root{--bg:#faf8f5;--card:#fff;--ink:#2a2740;--mute:#6d6a85;--line:#e4e0ee;--accent:#4b3f9e;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#181628;--card:#241f3a;--ink:#f0eefa;--mute:#a9a5c7;--line:#383353;--accent:#a99cf5}}
+:root[data-theme="dark"]{--bg:#181628;--card:#241f3a;--ink:#f0eefa;--mute:#a9a5c7;--line:#383353;--accent:#a99cf5}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:560px;margin:0 auto;padding:16px 14px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{font-size:20px;margin:0}
+.nav button{font-size:22px;background:none;border:0;color:var(--ink);padding:6px 12px}
+.bar{height:10px;border-radius:6px;background:var(--line);margin:10px 0 4px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#A9CCE8,#7BA3D9,#6B74C4,#4B3F9E);transition:width .3s}
+.cnt{font-size:13px;color:var(--mute)}
+h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:22px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+.card.done{opacity:.75}
+.t{font-weight:650}.h{font-size:13px;color:var(--mute);margin:2px 0 8px}
+.row{display:flex;gap:6px}
+.opt{flex:1;border:2px solid transparent;border-radius:12px;padding:0;background:none;color:var(--ink);font:inherit;text-align:center;cursor:pointer}
+.opt .dot{display:flex;align-items:center;justify-content:center;height:48px;border-radius:10px;border:1px solid rgba(0,0,0,.12)}
+.opt .lb{display:block;font-size:11px;line-height:1.15;margin-top:4px;color:var(--mute);min-height:26px}
+.opt.on{border-color:var(--accent)}.opt.on .lb{color:var(--ink);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--line);background:none;color:var(--ink);border-radius:999px;padding:10px 16px;font:inherit;cursor:pointer}
+.chip.on{border-color:var(--accent);background:var(--accent);color:#fff}
+.btn{border:0;background:var(--accent);color:#fff;border-radius:12px;padding:12px 16px;font:inherit;font-weight:650;margin-top:8px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:11px}
+td,th{padding:0;text-align:center}
+th.r{text-align:left;padding-right:8px;white-space:nowrap;font-weight:500}
+td i{display:block;width:20px;height:20px;margin:1px;border-radius:5px;background:var(--line)}
+th.d{font-weight:400;color:var(--mute)}
+textarea{width:100%;height:110px;margin-top:8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px;font:12px monospace}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="nav"><button id="prev" aria-label="Previous day">‹</button></div>
+ <h1 id="title"></h1>
+ <div class="nav"><button id="next" aria-label="Next day">›</button></div>
+</header>
+<div class="bar"><i id="fill"></i></div>
+<div class="cnt" id="cnt"></div>
+<div id="form"></div>
+<button class="btn" id="save" style="width:100%;font-size:18px;padding:16px;margin-top:16px">Save</button>
+<div class="cnt" id="msg" style="text-align:center;margin-top:8px"></div>
+<details id="setup" style="margin-top:28px;color:var(--mute)"><summary>Setup (once per device)</summary>
+<div class="card" style="margin-top:8px">
+<input id="repo" placeholder="your-username/private-repo-name" style="width:100%;padding:12px;margin-bottom:8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit">
+<input id="tok" type="password" placeholder="Access token" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit">
+<button class="btn" id="cfgsave">Save setup</button>
+<button class="btn" id="cfglink" style="margin-left:6px">Copy setup link for another device</button>
+</div></details>
+</main>
+<script>
+var COLORS=["#DDEBF7","#A9CCE8","#7BA3D9","#6B74C4","#4B3F9E"];
+var SECS=[
+{name:"Last night",items:[
+{id:"meds",t:"Sleep helpers",h:"Tap everything you took.",multi:["None","Gummy","Melatonin","Sleep pill"]},
+{id:"fall",t:"Falling asleep",h:"Ages = lying there more than an hour.",l:["Instant","Easy","A while","Hard","Ages"],ic:"stopwatch"},
+{id:"stay",t:"Staying asleep",h:"Barely slept = up for long stretches.",l:["Through","Woke once","2–3 times","Lots","Barely slept"],ic:"spikes"},
+{id:"hrs",t:"Hours of sleep",h:"Your best guess.",l:["Under 5","5–6","7","8","9+"],ic:"moon"}]},
+{name:"Today",items:[
+{id:"tired",t:"Tiredness",h:"Flattened = hard to do anything.",l:["Fresh","OK","Droopy","Dragging","Flattened"],ic:"battery"},
+{id:"hungry",t:"How hungry I felt",h:"Starving = couldn’t think about much else.",l:["Not at all","A bit","Normal","Very","Starving"],ic:"dial"},
+{id:"ate2",t:"How much I ate",h:"Meals and snacks together. Normal = a usual amount for me.",l:["Almost nothing","Less","Normal","More","Way more"],ic:"pie"},
+{id:"head",t:"Headache",h:"Can’t ignore = had to stop what I was doing.",l:["None","A hint","Annoying","Strong","Can’t ignore"],ic:"face"},
+{id:"pain",t:"Other pain",h:"Anywhere else in my body.",l:["None","A hint","Annoying","Strong","Can’t ignore"],ic:"face"},
+{id:"opt",t:"Opted out of going somewhere",h:"Skipped or left early because I couldn’t.",l:["No","Yes"],ic:"door",two:true},
+{id:"school2",t:"Able to do schoolwork",h:"No way = couldn’t start or keep going.",l:["Easily","Mostly","Some","Barely","No way"],ic:"steps"},
+{id:"worry",t:"Worry thoughts",h:"Can’t stop = they kept looping.",l:["Quiet","Passing","Buzzing","Loud","Can’t stop"],ic:"rings"},
+{id:"panic",t:"Panic",h:"Body alarm: racing heart, can’t breathe, need to escape.",l:["Nothing","Flicker","Wave","Big wave","Storm"],ic:"wave"},
+{id:"mood2",t:"Mood",h:"Overall, the weather inside.",l:["Sunny","Okay","Meh","Gray","Stormy"],ic:"weather"}]}
+];
+
+function sec(cx,cy,r,f){if(f>=.999)return "M"+(cx-r)+" "+cy+"A"+r+" "+r+" 0 1 1 "+(cx+r)+" "+cy+"A"+r+" "+r+" 0 1 1 "+(cx-r)+" "+cy+"Z";var a=2*Math.PI*f;return "M"+cx+" "+cy+"L"+cx+" "+(cy-r)+"A"+r+" "+r+" 0 "+(f>.5?1:0)+" 1 "+f1(cx+r*Math.sin(a))+" "+f1(cy-r*Math.cos(a))+"Z"}
+function f1(x){return Math.round(x*10)/10}
+var IC={
+face:function(k){return '<circle cx="12" cy="12" r="9.5"/><path d="M9 10h.01M15 10h.01"/><path d="'+["M7.5 14.5Q12 19.5 16.5 14.5","M8 15Q12 18 16 15","M8 16H16","M8 17Q12 14 16 17","M7.5 18Q12 12.5 16.5 18"][k]+'"/>'},
+stopwatch:function(k){return '<circle cx="12" cy="13.5" r="8.5"/><path d="M10 2.5h4M12 2.5v2.5"/><path d="'+sec(12,13.5,8.5,[.1,.25,.5,.75,1][k])+'" fill="currentColor" fill-opacity=".3"/>'},
+pie:function(k){return '<circle cx="12" cy="12" r="9.5" stroke-dasharray="1.5 2.5" opacity=".55"/><path d="'+sec(12,12,9.5,[.08,.25,.5,.75,.92][k])+'" fill="currentColor" fill-opacity=".3"/>'},
+spikes:function(k){var n=[0,1,2,3,5][k],d="M2 14";for(var i=0;i<n;i++){var x=2+20/n*(i+.5);d+="H"+f1(x-1.2)+"L"+f1(x)+" 5L"+f1(x+1.2)+" 14"}return '<path d="'+d+'H22"/>'},
+moon:function(k){return k===4?'<circle cx="12" cy="12" r="9.5"/><circle cx="9" cy="9" r="1.3"/><circle cx="14.5" cy="14" r="1.8"/>':'<path d="M12 2.5A9.5 9.5 0 0 0 12 21.5'+["A7.5 9.5 0 0 1 12 2.5Z","A4 9.5 0 0 1 12 2.5Z","Z","A5 9.5 0 0 0 12 2.5Z"][k]+'"/>'},
+battery:function(k){var n=[4,3,2,1,0][k],b="";for(var i=0;i<n;i++)b+="M"+(6+3.5*i)+" 10v4";return '<rect x="2.5" y="7" width="17" height="10" rx="2"/><path d="M22 10.5v3'+b+'"/>'},
+dial:function(k){var a=[-70,-35,0,35,70][k]*Math.PI/180;return '<path d="M3.5 18A8.5 8.5 0 0 1 20.5 18"/><path d="M12 18L'+f1(12+6.5*Math.sin(a))+' '+f1(18-6.5*Math.cos(a))+'"/><circle cx="12" cy="18" r="1"/>'},
+door:function(k){return k?'<path d="M4 11L12 4L20 11M6 10V20H18V10"/>':'<path d="M7 20V4H17V20M4 20H20M14 12h.01"/>'},
+steps:function(k){var y=[7,10,13,16,19][k];return '<path d="M3 21H7V17H11V13H15V9H19V5H21"/><circle cx="'+[18,14,10,6,3][k]+'" cy="'+[2.5,6.5,10.5,14.5,18.5][k]+'" r="1.6"/>'},
+rings:function(k){var r="";for(var i=0;i<=k;i++)r+='<circle cx="12" cy="12" r="'+(2+i*2.1)+'"/>';return r},
+wave:function(k){var a=[0,1.2,2.6,4.2,6][k];return '<path d="M2 12Q4.5 '+f1(12-a)+' 7 12T12 12T17 12T22 12"/>'},
+weather:function(k){var c='<path d="M7 17H17A3.5 3.5 0 0 0 17 10A5 5 0 0 0 7.5 11A3 3 0 0 0 7 17Z"/>';return [
+'<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>',
+'<circle cx="9" cy="8" r="3"/><path d="M9 2v1M3 8h1M4.8 3.8l.7.7M13.2 3.8l-.7.7M8 19H17A3 3 0 0 0 17 13A4.5 4.5 0 0 0 9 14A2.5 2.5 0 0 0 8 19Z"/>',
+c,c+'<path d="M9 20l-1 2M13 20l-1 2M17 20l-1 2"/>',c+'<path d="M12 18l-2 3h3l-2 3"/>'][k]}
+};
+function icon(i,k){var light=!i.two&&k<2||i.two&&k===0;
+ return '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" style="color:'+(light?"#7c869a":"#E6E8F0")+'" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">'+IC[i.ic](k)+'</svg>'}
+var ALL=[];SECS.forEach(function(s){s.items.forEach(function(i){ALL.push(i)})});
+var KEY="daily_checkin_v1",data={},cur=new Date();
+try{data=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){data={}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}
+ if(CFG){markDirty(ds(cur));clearTimeout(T);T=setTimeout(syncAll,3000)}}
+function ds(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function today(){return ds(new Date())}
+function entry(){return data[ds(cur)]||(data[ds(cur)]={})}
+function answered(e,i){var v=e[i.id];return i.multi?(v&&v.length>0):v!==undefined}
+function set(id,v){var e=entry();if(e[id]===v)delete e[id];else e[id]=v;save();render()}
+function medTap(n){var e=entry(),a=e.meds||[];
+ if(n==="None")a=a.indexOf("None")>-1?[]:["None"];
+ else{a=a.filter(function(x){return x!=="None"});var k=a.indexOf(n);if(k>-1)a.splice(k,1);else a.push(n)}
+ e.meds=a;save();render()}
+function render(){
+ var e=entry(),f=document.getElementById("form"),h="",n=0;
+ var isT=ds(cur)===today();
+ document.getElementById("title").textContent=isT?"Today":cur.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
+ document.getElementById("next").style.visibility=isT?"hidden":"visible";
+ SECS.forEach(function(s){
+  h+="<h2>"+s.name+"</h2>";
+  s.items.forEach(function(i){
+   var ok=answered(e,i);if(ok)n++;
+   h+='<div class="card'+(ok?" done":"")+'"><div class="t">'+i.t+'</div><div class="h">'+i.h+'</div>';
+   if(i.multi){h+='<div class="chips">';i.multi.forEach(function(m){
+    h+='<button class="chip'+((e.meds||[]).indexOf(m)>-1?" on":"")+'" data-med="'+m+'">'+m+'</button>'});h+='</div>'}
+   else{h+='<div class="row">';i.l.forEach(function(lb,k){
+    var c=i.two?(k?COLORS[4]:COLORS[0]):COLORS[k];
+    h+='<button class="opt'+(e[i.id]===k?" on":"")+'" data-id="'+i.id+'" data-v="'+k+'"><span class="dot" style="background:'+c+'">'+icon(i,k)+'</span><span class="lb">'+lb+'</span></button>'});
+    h+='</div>'}
+   h+='</div>'})});
+ f.innerHTML=h;
+ document.getElementById("fill").style.width=(n/ALL.length*100)+"%";
+ document.getElementById("cnt").textContent=n+" of "+ALL.length+(n===ALL.length?" – all done":" · partial is fine, skip anything");
+ f.querySelectorAll(".opt").forEach(function(b){b.onclick=function(){set(b.dataset.id,+b.dataset.v)}});
+ f.querySelectorAll(".chip").forEach(function(b){b.onclick=function(){medTap(b.dataset.med)}});}
+document.getElementById("prev").onclick=function(){cur.setDate(cur.getDate()-1);show()};
+document.getElementById("next").onclick=function(){cur.setDate(cur.getDate()+1);show()};
+
+var CFG=null,DIRTY=[],T=0,LOADED={};
+try{CFG=JSON.parse(localStorage.getItem("checkin_cfg")||"null")}catch(e){}
+try{DIRTY=JSON.parse(localStorage.getItem("checkin_dirty")||"[]")}catch(e){}
+if(location.hash.indexOf("#setup=")===0){try{CFG=JSON.parse(atob(location.hash.slice(7)));localStorage.setItem("checkin_cfg",JSON.stringify(CFG))}catch(e){}
+ try{history.replaceState(null,"",location.pathname)}catch(e){}}
+function markDirty(d){if(DIRTY.indexOf(d)<0)DIRTY.push(d);try{localStorage.setItem("checkin_dirty",JSON.stringify(DIRTY))}catch(e){}}
+function slug(t){return t.toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"")}
+function b64(t){return btoa(unescape(encodeURIComponent(t)))}
+function unb64(t){return decodeURIComponent(escape(atob(t.replace(/\s/g,""))))}
+function toFile(d){var e=data[d]||{},o={date:d,updated:new Date().toISOString(),entries:{},scales:{}};
+ ALL.forEach(function(i){var k=slug(i.t);if(!i.multi)o.scales[k]=i.l;if(!answered(e,i))return;
+  o.entries[k]=i.multi?e.meds:{value:e[i.id],label:i.l[e[i.id]]}});
+ return JSON.stringify(o,null,2)}
+function gh(path,opt){opt=opt||{};opt.cache="no-store";
+ opt.headers={Authorization:"Bearer "+CFG.token,Accept:"application/vnd.github+json","Content-Type":"application/json"};
+ return fetch("https://api.github.com/repos/"+CFG.repo+"/contents/"+path,opt)}
+async function push(d){var path="entries/"+d+".json",sha,r=await gh(path);
+ if(r.ok)sha=(await r.json()).sha;else if(r.status!==404)throw new Error(r.status);
+ var body={message:"check-in "+d,content:b64(toFile(d))};if(sha)body.sha=sha;
+ var w=await gh(path,{method:"PUT",body:JSON.stringify(body)});if(!w.ok)throw new Error(w.status)}
+var syncing=false,lastErr="";
+async function syncAll(){if(!CFG||syncing)return false;syncing=true;lastErr="";
+ try{var list=DIRTY.slice();for(var k=0;k<list.length;k++){await push(list[k]);DIRTY=DIRTY.filter(function(x){return x!==list[k]})}
+  try{localStorage.setItem("checkin_dirty",JSON.stringify(DIRTY))}catch(e){}return true}
+ catch(e){lastErr=e&&e.message||"offline";return false}finally{syncing=false}}
+async function loadRemote(d){if(!CFG||LOADED[d]||DIRTY.indexOf(d)>-1)return;LOADED[d]=1;
+ try{var r=await gh("entries/"+d+".json");if(!r.ok)return;
+  var o=JSON.parse(unb64((await r.json()).content)),e=entry(),ch=false;
+  ALL.forEach(function(i){var v=o.entries&&o.entries[slug(i.t)];if(v===undefined||e[i.id]!==undefined)return;
+   e[i.id]=i.multi?v:v.value;ch=true});
+  if(ch){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(x){}render()}}catch(e){}}
+function show(){render();loadRemote(ds(cur))}
+var msg=document.getElementById("msg"),su=document.getElementById("setup");
+document.getElementById("repo").value=CFG?CFG.repo:"";
+if(!CFG)su.open=true;
+document.getElementById("save").onclick=async function(){
+ if(!CFG){su.open=true;msg.textContent="Finish setup first.";return}
+ clearTimeout(T);markDirty(ds(cur));msg.textContent="Saving…";
+ var ok=await syncAll();
+ msg.textContent=ok?"Saved ✓":"Saved on this device only ("+lastErr+"). It will retry next time."};
+document.getElementById("cfgsave").onclick=function(){
+ var r=document.getElementById("repo").value.trim(),t=document.getElementById("tok").value.trim();
+ if(!r||(!t&&!CFG)){msg.textContent="Enter the repo and token.";return}
+ CFG={repo:r,token:t||CFG.token};try{localStorage.setItem("checkin_cfg",JSON.stringify(CFG))}catch(e){}
+ document.getElementById("tok").value="";msg.textContent="Setup saved. Tap Save to test.";su.open=false};
+document.getElementById("cfglink").onclick=function(){
+ if(!CFG){msg.textContent="Save setup first.";return}
+ var u=location.origin+location.pathname+"#setup="+btoa(JSON.stringify(CFG));
+ try{navigator.clipboard.writeText(u);msg.textContent="Setup link copied. It contains the token: treat it like a password."}catch(e){msg.textContent=u}};
+show();
+</script>
+</body>
+</html>
