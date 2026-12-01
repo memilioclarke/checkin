@@ -37,6 +37,7 @@ h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
 .opt .lb{display:block;font-size:11px;line-height:1.15;margin-top:4px;color:var(--mute);min-height:26px}
 .opt.on{border-color:var(--accent)}.opt.on .lb{color:var(--ink);font-weight:700}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
+.tog{padding:0 7px;font-size:11px;line-height:1.5;border-width:1px;flex:none}
 .chip{border:2px solid var(--line);background:none;color:var(--ink);border-radius:999px;padding:10px 16px;font:inherit;cursor:pointer}
 .chip.on{border-color:var(--accent);background:var(--accent);color:var(--on)}
 .btn{border:0;background:var(--accent);color:var(--on);border-radius:12px;padding:12px 16px;font:inherit;font-weight:650;margin-top:8px}
@@ -86,7 +87,8 @@ var SECS=[
 {id:"head",t:"Headache",h:"Can’t ignore = had to stop what I was doing.",l:["None","A hint","Annoying","Strong","Can’t ignore"],ic:"burst"},
 {id:"pain",t:"Other pain",h:"Anywhere else in my body.",l:["None","A hint","Annoying","Strong","Can’t ignore"],ic:"face"},
 {id:"opt",t:"Opted out of going somewhere",h:"Skipped or left early because I couldn’t.",l:["No","Yes"],ic:"door",two:true},
-{id:"school2",t:"Able to do schoolwork",h:"No way = couldn’t start or keep going.",l:["Easily","Mostly","Some","Barely","No way"],ic:"steps"},
+{id:"school2",t:"Able to do schoolwork",h:"No way = couldn’t start or keep going.",l:["Easily","Mostly","Some","Barely","No way"],ic:"steps",na:"No school today"},
+{id:"homework",t:"Able to do homework",h:"Full page = got it done. Blank = couldn’t start.",l:["Easily","Mostly","Some","Barely","No way"],ic:"page",na:"No homework today"},
 {id:"worry",t:"Worry thoughts",h:"Can’t stop = they kept looping.",l:["Quiet","Passing","Buzzing","Loud","Can’t stop"],ic:"scrib"},
 {id:"panic",t:"Panic",h:"Body alarm: racing heart, can’t breathe, need to escape.",l:["Nothing","Flicker","Wave","Big wave","Storm"],ic:"wave"},
 {id:"mood2",t:"Mood",h:"Overall, the weather inside.",l:["Sunny","Okay","Meh","Gray","Stormy"],ic:"weather"}]}
@@ -130,6 +132,9 @@ IC.burst=function(k){var RG=[[3.5],[2.5,5.5],[4,9],[3,6,8.5],[2,4.5,6.5,8.5]][k]
  if(k===3)s+=bolt(17.5,1.2,.75,COLORS[k])+bolt(1.8,15.5,.75,COLORS[k]);
  if(k===4)s+=bolt(18.2,0.3,1,COLORS[k])+bolt(1,16.2,1,COLORS[k]);
  return s};
+IC.page=function(k){var n=[5,4,3,1,0][k],ys=[9.5,12,14.5,17,19.5],d="";
+ for(var i=0;i<n;i++)d+="M8.5 "+ys[i]+"H"+((n===1)?12.5:(i===n-1&&n<5&&n>1?13:16));
+ return '<path d="M6 2.5H14.5L18.5 6.5V21.5H6Z"/><path d="M14.5 2.5V6.5H18.5"/>'+(d?'<path d="'+d+'"/>':"")};
 function icon(i,k){var light=true;
  return '<svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" style="color:'+(light?"#5a4510":"#FFFFFF")+'" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">'+IC[i.ic](k)+'</svg>'}
 var ALL=[];SECS.forEach(function(s){s.items.forEach(function(i){ALL.push(i)})});
@@ -143,9 +148,9 @@ function entry(){return data[ds(cur)]||(data[ds(cur)]={})}
 function answered(e,i){var v=e[i.id];return i.multi?(v&&v.length>0):v!==undefined}
 function half(i){return !i.multi&&!i.two&&i.id!=="stay"&&i.id!=="hrs"}
 function sel(v,k){return v!==undefined&&Math.abs(v-k)<=0.5}
-function lbl(i,v){return v%1?i.l[Math.floor(v)]+" to "+i.l[Math.ceil(v)]:i.l[v]}
+function lbl(i,v){if(v==="na")return i.na;return v%1?i.l[Math.floor(v)]+" to "+i.l[Math.ceil(v)]:i.l[v]}
 function tapOpt(id,k){var i=ALL.filter(function(x){return x.id===id})[0],e=entry(),c=e[id];
- if(!half(i)||c===undefined||(c%1===0&&Math.abs(k-c)>1)){set(id,k);return}
+ if(!half(i)||c===undefined||c==="na"||(c%1===0&&Math.abs(k-c)>1)){set(id,k);return}
  if(c%1===0){if(k===c)delete e[id];else e[id]=(c+k)/2}
  else{var a=c-.5,b=c+.5;if(k===a)e[id]=b;else if(k===b)e[id]=a;else e[id]=k}
  save();render()}
@@ -163,10 +168,10 @@ function render(){
   h+="<h2>"+s.name+"</h2>";
   s.items.forEach(function(i){
    var ok=answered(e,i);if(ok)n++;
-   h+='<div class="card'+(ok?" done":"")+'"><div class="t">'+i.t+'</div><div class="h">'+i.h+'</div>';
+   h+='<div class="card'+(ok?" done":"")+'"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px"><div class="t">'+i.t+'</div>'+(i.na?'<button class="chip tog'+(e[i.id]==="na"?" on":"")+'" data-na="'+i.id+'">'+i.na+'</button>':"")+'</div><div class="h">'+i.h+'</div>';
    if(i.multi){h+='<div class="chips">';i.multi.forEach(function(m){
     h+='<button class="chip'+((e[i.id]||[]).indexOf(m)>-1?" on":"")+'" data-id="'+i.id+'" data-med="'+m+'">'+m+'</button>'});h+='</div>'}
-   else{h+='<div class="row">';i.l.forEach(function(lb,k){
+   else{h+='<div class="row"'+(e[i.id]==="na"?' style="opacity:.35"':'')+'>';i.l.forEach(function(lb,k){
     var c=i.two?(k?COLORS[4]:COLORS[0]):COLORS[k];
     h+='<button class="opt'+(sel(e[i.id],k)?" on":"")+'" data-id="'+i.id+'" data-v="'+k+'"><span class="dot" style="background:'+c+'">'+icon(i,k)+'</span><span class="lb">'+lb+'</span></button>'});
     h+='</div>'}
@@ -174,6 +179,7 @@ function render(){
  f.innerHTML=h;
  document.getElementById("fill").style.width=(n/ALL.length*100)+"%";
  document.getElementById("cnt").textContent=n+" of "+ALL.length+(n===ALL.length?" – all done":" · partial is fine, skip anything");
+ f.querySelectorAll(".tog").forEach(function(b){b.onclick=function(){var e=entry(),id=b.dataset.na;if(e[id]==="na")delete e[id];else e[id]="na";save();render()}});
  f.querySelectorAll(".opt").forEach(function(b){b.onclick=function(){tapOpt(b.dataset.id,+b.dataset.v)}});
  f.querySelectorAll(".chip").forEach(function(b){b.onclick=function(){medTap(b.dataset.id,b.dataset.med)}});}
 document.getElementById("prev").onclick=function(){cur.setDate(cur.getDate()-1);show()};
@@ -190,7 +196,7 @@ function b64(t){return btoa(unescape(encodeURIComponent(t)))}
 function unb64(t){return decodeURIComponent(escape(atob(t.replace(/\s/g,""))))}
 function toFile(d){var e=data[d]||{},o={date:d,updated:new Date().toISOString(),entries:{},scales:{}};
  ALL.forEach(function(i){var k=slug(i.t);if(!i.multi)o.scales[k]=i.l;if(!answered(e,i))return;
-  o.entries[k]=i.multi?e[i.id]:{value:e[i.id],label:lbl(i,e[i.id])}});
+  o.entries[k]=i.multi?e[i.id]:{value:e[i.id]==="na"?null:e[i.id],label:lbl(i,e[i.id])}});
  return JSON.stringify(o,null,2)}
 function gh(path,opt){opt=opt||{};opt.cache="no-store";
  opt.headers={Authorization:"Bearer "+CFG.token,Accept:"application/vnd.github+json","Content-Type":"application/json"};
@@ -208,7 +214,7 @@ async function loadRemote(d){if(!CFG||LOADED[d]||DIRTY.indexOf(d)>-1)return;LOAD
  try{var r=await gh("entries/"+d+".json");if(!r.ok)return;
   var o=JSON.parse(unb64((await r.json()).content)),e=entry(),ch=false;
   ALL.forEach(function(i){var v=o.entries&&o.entries[slug(i.t)];if(v===undefined||e[i.id]!==undefined)return;
-   e[i.id]=i.multi?v:v.value;ch=true});
+   e[i.id]=i.multi?v:(v.value===null?"na":v.value);ch=true});
   if(ch){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(x){}render()}}catch(e){}}
 function show(){render();loadRemote(ds(cur))}
 var msg=document.getElementById("msg"),su=document.getElementById("setup");
