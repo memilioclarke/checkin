@@ -58,6 +58,7 @@ textarea{width:100%;height:110px;margin-top:8px;border-radius:10px;border:1px so
 </header>
 <div class="bar"><i id="fill"></i></div>
 <div class="cnt" id="cnt"></div>
+<div class="cnt">Stuck between two? Tap both.</div>
 <div id="form"></div>
 <button class="btn" id="save" style="width:100%;font-size:18px;padding:16px;margin-top:16px">Save</button>
 <div class="cnt" id="msg" style="text-align:center;margin-top:8px"></div>
@@ -140,6 +141,14 @@ function ds(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")
 function today(){return ds(new Date())}
 function entry(){return data[ds(cur)]||(data[ds(cur)]={})}
 function answered(e,i){var v=e[i.id];return i.multi?(v&&v.length>0):v!==undefined}
+function half(i){return !i.multi&&!i.two&&i.id!=="stay"&&i.id!=="hrs"}
+function sel(v,k){return v!==undefined&&Math.abs(v-k)<=0.5}
+function lbl(i,v){return v%1?i.l[Math.floor(v)]+" to "+i.l[Math.ceil(v)]:i.l[v]}
+function tapOpt(id,k){var i=ALL.filter(function(x){return x.id===id})[0],e=entry(),c=e[id];
+ if(!half(i)||c===undefined||(c%1===0&&Math.abs(k-c)>1)){set(id,k);return}
+ if(c%1===0){if(k===c)delete e[id];else e[id]=(c+k)/2}
+ else{var a=c-.5,b=c+.5;if(k===a)e[id]=b;else if(k===b)e[id]=a;else e[id]=k}
+ save();render()}
 function set(id,v){var e=entry();if(e[id]===v)delete e[id];else e[id]=v;save();render()}
 function medTap(id,n){var e=entry(),a=e[id]||[];
  if(n==="None")a=a.indexOf("None")>-1?[]:["None"];
@@ -159,13 +168,13 @@ function render(){
     h+='<button class="chip'+((e[i.id]||[]).indexOf(m)>-1?" on":"")+'" data-id="'+i.id+'" data-med="'+m+'">'+m+'</button>'});h+='</div>'}
    else{h+='<div class="row">';i.l.forEach(function(lb,k){
     var c=i.two?(k?COLORS[4]:COLORS[0]):COLORS[k];
-    h+='<button class="opt'+(e[i.id]===k?" on":"")+'" data-id="'+i.id+'" data-v="'+k+'"><span class="dot" style="background:'+c+'">'+icon(i,k)+'</span><span class="lb">'+lb+'</span></button>'});
+    h+='<button class="opt'+(sel(e[i.id],k)?" on":"")+'" data-id="'+i.id+'" data-v="'+k+'"><span class="dot" style="background:'+c+'">'+icon(i,k)+'</span><span class="lb">'+lb+'</span></button>'});
     h+='</div>'}
    h+='</div>'})});
  f.innerHTML=h;
  document.getElementById("fill").style.width=(n/ALL.length*100)+"%";
  document.getElementById("cnt").textContent=n+" of "+ALL.length+(n===ALL.length?" – all done":" · partial is fine, skip anything");
- f.querySelectorAll(".opt").forEach(function(b){b.onclick=function(){set(b.dataset.id,+b.dataset.v)}});
+ f.querySelectorAll(".opt").forEach(function(b){b.onclick=function(){tapOpt(b.dataset.id,+b.dataset.v)}});
  f.querySelectorAll(".chip").forEach(function(b){b.onclick=function(){medTap(b.dataset.id,b.dataset.med)}});}
 document.getElementById("prev").onclick=function(){cur.setDate(cur.getDate()-1);show()};
 document.getElementById("next").onclick=function(){cur.setDate(cur.getDate()+1);show()};
@@ -181,7 +190,7 @@ function b64(t){return btoa(unescape(encodeURIComponent(t)))}
 function unb64(t){return decodeURIComponent(escape(atob(t.replace(/\s/g,""))))}
 function toFile(d){var e=data[d]||{},o={date:d,updated:new Date().toISOString(),entries:{},scales:{}};
  ALL.forEach(function(i){var k=slug(i.t);if(!i.multi)o.scales[k]=i.l;if(!answered(e,i))return;
-  o.entries[k]=i.multi?e[i.id]:{value:e[i.id],label:i.l[e[i.id]]}});
+  o.entries[k]=i.multi?e[i.id]:{value:e[i.id],label:lbl(i,e[i.id])}});
  return JSON.stringify(o,null,2)}
 function gh(path,opt){opt=opt||{};opt.cache="no-store";
  opt.headers={Authorization:"Bearer "+CFG.token,Accept:"application/vnd.github+json","Content-Type":"application/json"};
