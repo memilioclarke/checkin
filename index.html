@@ -37,6 +37,15 @@ h2{font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute
 .opt .lb{display:block;font-size:11px;line-height:1.15;margin-top:4px;color:var(--mute);min-height:26px}
 .opt.on{border-color:var(--accent)}.opt.on .lb{color:var(--ink);font-weight:700}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
+#ov{display:none;position:fixed;inset:0;z-index:50;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#fff;text-align:center;padding:24px}
+#ov.show{display:flex}#ov{-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}#ov.show{animation:fadein .35s ease-out}
+#ov.ok{background:rgba(94,140,97,.84)}#ov.bad{background:rgba(176,100,90,.86)}
+#ov svg{width:min(40vw,200px);height:auto;animation:pop .25s ease-out}
+#ov .bt{font-size:34px;font-weight:600}#ov .st{font-size:18px;max-width:320px}
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{transform:scale(.85)}to{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){#ov svg,#ov.show{animation:none}}
+.btn.okb{background:#5E8C61;color:#fff}.btn.badb{background:#B0645A;color:#fff}
 .tog{padding:0 7px;font-size:11px;line-height:1.5;border-width:1px;flex:none}
 .chip{border:2px solid var(--line);background:none;color:var(--ink);border-radius:999px;padding:10px 16px;font:inherit;cursor:pointer}
 .chip.on{border-color:var(--accent);background:var(--accent);color:var(--on)}
@@ -71,6 +80,7 @@ textarea{width:100%;height:110px;margin-top:8px;border-radius:10px;border:1px so
 <button class="btn" id="cfglink" style="margin-left:6px">Copy setup link for another device</button>
 </div></details>
 </main>
+<div id="ov" role="status" aria-live="polite"></div>
 <script>
 var COLORS=["#FFF3B8","#FFE680","#FFD34D","#F2B824","#D79A0F"];
 var SECS=[
@@ -220,11 +230,21 @@ function show(){render();loadRemote(ds(cur))}
 var msg=document.getElementById("msg"),su=document.getElementById("setup");
 document.getElementById("repo").value=CFG?CFG.repo:"";
 if(!CFG)su.open=true;
+var ovT,CHK='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10.5" stroke-width="1.2"/><path d="M6.5 12.5l4 4L17.5 8" stroke-width="2.6"/></svg>',
+ XX='<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10.5" stroke-width="1.2"/><path d="M8 8l8 8M16 8l-8 8" stroke-width="2.6"/></svg>';
+function hideFlash(){var ov=document.getElementById("ov"),b=document.getElementById("save");clearTimeout(ovT);ov.className="";b.className="btn";b.textContent="Save"}
+function flash(ok,why){var ov=document.getElementById("ov"),b=document.getElementById("save");
+ ov.className="show "+(ok?"ok":"bad");
+ ov.innerHTML=(ok?CHK:XX)+'<div class="bt">'+(ok?"Saved":"Not saved")+'</div>'+(ok?"":'<div class="st">Your answers are safe on this device. Tell a grown-up.'+(why?" ("+why+")":"")+'</div>');
+ b.className="btn "+(ok?"okb":"badb");b.textContent=ok?"✓ Saved":"✕ Not saved";
+ clearTimeout(ovT);ovT=setTimeout(hideFlash,3500)}
+document.getElementById("ov").onclick=hideFlash;
 document.getElementById("save").onclick=async function(){
  if(!CFG){su.open=true;msg.textContent="Finish setup first.";return}
  clearTimeout(T);markDirty(ds(cur));msg.textContent="Saving…";
  var ok=await syncAll();
- msg.textContent=ok?"Saved ✓":"Saved on this device only ("+lastErr+"). It will retry next time."};
+ msg.textContent=ok?"Saved ✓":"Saved on this device only ("+lastErr+"). It will retry next time.";
+ flash(ok,ok?"":lastErr)};
 document.getElementById("cfgsave").onclick=function(){
  var r=document.getElementById("repo").value.trim(),t=document.getElementById("tok").value.trim();
  if(!r||(!t&&!CFG)){msg.textContent="Enter the repo and token.";return}
